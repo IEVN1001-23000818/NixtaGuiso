@@ -559,7 +559,9 @@ export class Inventario implements OnInit {
 
         this.guardandoReceta.set(false);
         this.cargarTodo();
+        this.cerrarFormularioNuevaReceta();
       },
+      
       error: err => {
         this.guardandoReceta.set(false);
         this.avisos.error(
@@ -709,4 +711,14 @@ export class Inventario implements OnInit {
 
     peticion.subscribe(this.resultado('Registro anulado'));
   }
+
+  mostrarFormularioNuevaReceta = false;
+
+abrirFormularioNuevaReceta(): void {
+  this.mostrarFormularioNuevaReceta = true;
+}
+
+cerrarFormularioNuevaReceta(): void {
+  this.mostrarFormularioNuevaReceta = false;
+}
 }
