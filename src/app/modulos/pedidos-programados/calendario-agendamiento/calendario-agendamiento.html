@@ -1,0 +1,433 @@
+
+<div class="min-h-screen bg-crema pb-24">
+  <app-barra-superior (abrirMenu)="menuAbierto = true" />
+
+  <div class="max-w-4xl mx-auto px-5 lg:px-6 pt-6 lg:pt-10">
+
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <h1 class="text-xl lg:text-3xl font-extrabold text-cacao">
+        Calendario de Agendamiento
+      </h1>
+
+      <div class="flex items-center gap-2">
+        <a
+          routerLink="/cotizaciones-b2b"
+          class="px-3.5 py-1.5 rounded-full bg-white text-cacao text-xs font-bold border border-cacao/15">
+          Cotizar evento
+        </a>
+
+        <a
+          routerLink="/programados/nuevo"
+          class="px-3.5 py-1.5 rounded-full bg-white text-cacao text-xs font-bold border border-cacao/15">
+          Pedido especial
+        </a>
+      </div>
+    </div>
+
+
+    <main class="lg:bg-white lg:rounded-[2rem] lg:p-8 lg:shadow-xl lg:border lg:border-cacao/10 space-y-6">
+
+      <!-- FORMULARIO PARA AGENDAR -->
+
+      <form
+        (submit)="guardarProgramacion($event)"
+        class="p-5 rounded-3xl bg-white lg:bg-crema border border-cacao/10 space-y-4">
+
+        <h2 class="text-base lg:text-lg font-extrabold text-cacao">
+          Agendar entrega
+        </h2>
+
+
+        <!-- SELECCIÓN DE PRODUCTO -->
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-cacao mb-1 ml-1">
+              Producto
+            </label>
+
+            <select
+              [(ngModel)]="idProductoSeleccionado"
+              (ngModelChange)="alCambiarProducto()"
+              name="idProductoSeleccionado"
+              class="w-full px-4 py-3 rounded-xl bg-crema text-cacao text-sm border border-cacao/15">
+
+              @for (p of productosDisponibles(); track p.id) {
+                <option [ngValue]="p.id">
+                  {{ p.nombre }} — ${{ p.precio }} MXN ({{ p.unidad }})
+                </option>
+              }
+
+            </select>
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-bold text-cacao mb-1 ml-1">
+              Cantidad
+            </label>
+
+          <input
+            type="number"
+            [min]="minimoProducto(productoSeleccionado())"
+            [step]="pasoProducto(productoSeleccionado())"
+            [(ngModel)]="cantidad"
+            (blur)="normalizarCantidad()"
+            name="cantidad"
+            required
+            class="w-full px-4 py-3 rounded-xl bg-crema text-cacao text-sm border border-cacao/15" />
+          </div>
+
+        </div>
+
+
+        <button
+          type="button"
+          (click)="agregarProducto()"
+          class="px-5 py-3 rounded-full bg-maiz text-cacao text-sm font-bold">
+          + Agregar producto
+        </button>
+
+
+        <!-- PRODUCTOS AGREGADOS -->
+
+        <div class="space-y-2">
+
+          <h3 class="text-sm font-extrabold text-cacao">
+            Productos de esta programación
+          </h3>
+
+          @for (item of productosSeleccionados; track item.id_producto) {
+
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white border border-cacao/10">
+
+              <div>
+                <p class="text-sm font-bold text-cacao">
+                  {{ item.nombre }}
+                </p>
+
+                <p class="text-xs text-cacao/60">
+                  ${{ item.precio_unitario }} por unidad
+                </p>
+              </div>
+
+
+              <div class="flex items-center gap-2">
+
+                <input
+                  type="number"
+                  [min]="minimoProducto(productoDe(item.id_producto))"
+                  [step]="pasoProducto(productoDe(item.id_producto))"
+                  [ngModel]="item.cantidad"
+                  (ngModelChange)="cambiarCantidad(item, $event)"
+                  [name]="'cantidad_' + item.id_producto"
+                  class="w-20 px-2 py-2 rounded-lg border border-cacao/20 text-sm" />
+
+                <button
+                  type="button"
+                  (click)="quitarProducto(item.id_producto)"
+                  class="px-3 py-2 rounded-lg bg-red-50 text-red-700 text-xs font-bold">
+                  Quitar
+                </button>
+
+              </div>
+
+            </div>
+
+          } @empty {
+
+            <p class="text-xs text-cacao/60">
+              Todavía no agregas productos.
+            </p>
+
+          }
+
+        </div>
+
+
+        <!-- TOTAL ESTIMADO -->
+
+        <div class="p-3 rounded-xl bg-white border border-cacao/10 flex justify-between">
+
+          <span class="text-sm font-bold text-cacao">
+            Total estimado
+          </span>
+
+          <span class="text-base font-black text-cacao">
+            ${{ totalEstimado().toFixed(2) }} MXN
+          </span>
+
+        </div>
+
+
+        <!-- FECHA, HORA Y FRECUENCIA -->
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+
+          <div>
+            <label class="block text-xs font-bold text-cacao mb-1">
+              Frecuencia
+            </label>
+
+            <select
+              [(ngModel)]="frecuencia"
+              name="frecuencia"
+              class="w-full px-4 py-3 rounded-xl bg-crema text-cacao text-sm border border-cacao/15">
+
+              <option value="unica">
+                Una vez
+              </option>
+
+              <option value="semanal">
+                Semanal
+              </option>
+
+            </select>
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-bold text-cacao mb-1">
+              Fecha
+            </label>
+
+            <input
+              type="date"
+              [(ngModel)]="fechaProgramada"
+              name="fechaProgramada"
+              required
+              class="w-full px-4 py-3 rounded-xl bg-crema text-cacao text-sm border border-cacao/15" />
+          </div>
+
+
+          <div>
+            <label class="block text-xs font-bold text-cacao mb-1">
+              Hora
+            </label>
+
+            <input
+              type="time"
+              [(ngModel)]="horaEntrega"
+              name="horaEntrega"
+              required
+              class="w-full px-4 py-3 rounded-xl bg-crema text-cacao text-sm border border-cacao/15" />
+          </div>
+
+        </div>
+
+
+        <!-- DIRECCIÓN -->
+
+        <div>
+
+          <label class="block text-xs font-bold text-cacao mb-1">
+            Dirección de entrega
+          </label>
+
+          <input
+            type="text"
+            [(ngModel)]="direccionEntrega"
+            name="direccionEntrega"
+            required
+            placeholder="Calle, número y colonia"
+            class="w-full px-4 py-3 rounded-xl bg-crema text-cacao text-sm border border-cacao/15" />
+
+        </div>
+
+
+        <!-- MENSAJES -->
+
+        @if (errorMensaje()) {
+
+          <p class="rounded-2xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs font-bold text-red-700">
+            {{ errorMensaje() }}
+          </p>
+
+        }
+
+
+        @if (mensajeEstado()) {
+
+          <p class="text-xs font-bold text-milpa px-1">
+            {{ mensajeEstado() }}
+          </p>
+
+        }
+
+
+        <!-- BOTÓN DE AGENDAR -->
+
+        <button
+          type="submit"
+          [disabled]="guardando()"
+          class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-milpa text-white text-sm font-bold disabled:opacity-60">
+
+          {{ guardando() ? 'Guardando...' : 'Agendar en calendario' }}
+
+        </button>
+
+      </form>
+
+
+
+      <!-- LISTA DE PROGRAMACIONES -->
+
+      <div class="space-y-3">
+
+        <h2 class="text-base lg:text-lg font-extrabold text-cacao">
+          Entregas agendadas
+        </h2>
+
+
+        @if (cargando()) {
+
+          <div class="h-24 rounded-2xl bg-white border border-cacao/10 animate-pulse"></div>
+
+        } @else {
+
+          @for (prog of programaciones(); track prog.id_programacion) {
+
+            <div class="p-5 rounded-2xl bg-white lg:bg-crema border border-cacao/10">
+
+              <!-- DATOS GENERALES -->
+
+              <div class="flex items-center gap-2 flex-wrap">
+
+                <span class="px-2.5 py-0.5 rounded-full bg-maiz text-cacao text-xs font-extrabold">
+                  {{ etiquetaFrecuencia(prog.frecuencia) }}
+                </span>
+
+                <span class="text-xs text-cacao/70 font-bold">
+                  {{ prog.fecha_programada }} · {{ prog.hora_entrega }}
+                </span>
+
+              </div>
+
+
+              <p class="text-sm font-bold text-cacao mt-1.5">
+                {{ prog.resumen }}
+              </p>
+
+
+              <p class="text-xs text-cacao/65 mt-1">
+                {{ prog.direccion_entrega }}
+              </p>
+
+
+              <p class="text-lg font-black text-cacao mt-2">
+                ${{ prog.total_estimado }} MXN
+              </p>
+
+
+              <!-- ENTREGAS SEMANALES -->
+
+              @if (prog.frecuencia === 'semanal') {
+
+                <div class="mt-4 space-y-3">
+
+                  <p class="text-xs font-extrabold text-cacao">
+                    Entregas de esta programación
+                  </p>
+
+
+                  @for (
+                    entrega of (entregasPorProgramacion[prog.id_programacion] || []);
+                    track entrega.fecha_entrega
+                  ) {
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white border border-cacao/10">
+
+                      <div>
+
+                        <p class="text-sm font-bold text-cacao">
+                          {{ entrega.fecha_entrega }}
+                        </p>
+
+                        <p class="text-xs text-cacao/60">
+                          {{ entrega.estado }} ·
+                          ${{ entrega.total }} MXN
+                        </p>
+
+                      </div>
+
+
+                      @if (entrega.estado !== 'pagada') {
+
+                        <button
+                          type="button"
+                          (click)="irAPagar(prog.id_programacion, entrega.fecha_entrega)"
+                          class="px-4 py-2 rounded-full bg-milpa text-white text-xs font-bold">
+                          Pagar entrega
+                        </button>
+
+                      } @else {
+
+                        <span class="text-xs font-extrabold text-milpa">
+                          Pagada
+                        </span>
+
+                      }
+
+                    </div>
+
+                  } @empty {
+
+                    <p class="text-xs text-cacao/60">
+                      No hay entregas pendientes disponibles.
+                    </p>
+
+                  }
+
+                </div>
+
+              }
+
+
+              <!-- ENTREGA ÚNICA -->
+
+              @if (prog.frecuencia === 'unica') {
+
+                <div class="mt-3">
+
+                  <button
+                    type="button"
+                    (click)="irAPagar(prog.id_programacion, prog.fecha_programada)"
+                    class="px-5 py-2.5 rounded-full bg-milpa text-white text-xs font-bold">
+                    Pagar entrega
+                  </button>
+
+                </div>
+
+              }
+
+            </div>
+
+          } @empty {
+
+            <div class="p-6 rounded-2xl bg-white border border-cacao/10 text-center">
+
+              <p class="text-sm font-bold text-cacao/75">
+                Aún no tienes entregas agendadas.
+              </p>
+
+            </div>
+
+          }
+
+        }
+
+      </div>
+
+    </main>
+
+  </div>
+
+
+  <app-menu-lateral
+    [abierto]="menuAbierto"
+    (cerrar)="menuAbierto = false" />
+
+  <app-barra-inferior />
+
+</div>

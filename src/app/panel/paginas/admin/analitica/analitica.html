@@ -1,0 +1,1392 @@
+<div class="space-y-6 p-4 md:p-6">
+
+  <!-- ENCABEZADO -->
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-widest text-amber-700">
+      Administración
+    </p>
+    <h1 class="text-2xl font-bold text-stone-900">
+      Analítica del negocio
+    </h1>
+    <p class="mt-1 text-sm text-stone-500">
+      Ventas, clientes, marketing, satisfacción, competencia y actividades.
+    </p>
+  </div>
+
+  <!-- PESTAÑAS -->
+  <div class="flex flex-wrap gap-2">
+    <button
+      *ngFor="let p of [
+        {id:'ventas', texto:'Ventas'},
+        {id:'clientes', texto:'Clientes'},
+        {id:'marketing', texto:'Marketing'},
+        {id:'satisfaccion', texto:'Satisfacción'},
+        {id:'competencia', texto:'Competencia'},
+        {id:'calendario', texto:'Calendario'}
+      ]"
+      type="button"
+      (click)="cambiarPestana(p.id)"
+      class="rounded-lg px-4 py-2 text-sm font-semibold"
+      [class.bg-amber-700]="pestana === p.id"
+      [class.text-white]="pestana === p.id"
+      [class.bg-stone-100]="pestana !== p.id">
+      {{ p.texto }}
+    </button>
+  </div>
+
+  <!-- FILTRO GENERAL -->
+  <div class="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4">
+    <label class="text-sm">
+      <span class="mb-1 block font-medium">Desde</span>
+      <input
+        type="date"
+        [(ngModel)]="desde"
+        class="rounded-lg border p-2">
+    </label>
+
+    <label class="text-sm">
+      <span class="mb-1 block font-medium">Hasta</span>
+      <input
+        type="date"
+        [(ngModel)]="hasta"
+        class="rounded-lg border p-2">
+    </label>
+
+    <button
+      type="button"
+      (click)="cambiarPeriodo()"
+      class="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white">
+      Aplicar periodo
+    </button>
+
+    <span *ngIf="cargando" class="text-sm text-stone-500">
+      Cargando datos...
+    </span>
+  </div>
+
+  <p *ngIf="mensaje"
+    class="rounded-lg bg-green-50 p-3 text-sm text-green-800">
+    {{ mensaje }}
+  </p>
+
+  <p *ngIf="error"
+    class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+    {{ error }}
+  </p>
+
+  <!-- ================================================== -->
+  <!-- VENTAS -->
+  <!-- ================================================== -->
+
+  <section *ngIf="pestana === 'ventas'" class="space-y-5">
+    <h2 class="text-lg font-bold">Ventas y rendimiento</h2>
+
+    <div *ngIf="ventasData?.resumen as r"
+      class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Ventas entregadas</p>
+        <p class="mt-2 text-2xl font-bold">
+          {{ r.ventas | currency:'MXN' }}
+        </p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Pedidos entregados</p>
+        <p class="mt-2 text-2xl font-bold">{{ r.pedidos || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Ticket promedio</p>
+        <p class="mt-2 text-2xl font-bold">
+          {{ r.ticket_promedio | currency:'MXN' }}
+        </p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Ventas B2C / B2B</p>
+        <p class="mt-2 text-lg font-bold">
+          {{ r.ventas_b2c | currency:'MXN' }}
+        </p>
+        <p class="text-sm text-stone-500">B2C</p>
+        <p class="mt-1 text-lg font-bold">
+          {{ r.ventas_b2b | currency:'MXN' }}
+        </p>
+        <p class="text-sm text-stone-500">B2B</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Productos vendidos</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Producto</th>
+            <th class="p-3">Unidades</th>
+            <th class="p-3">Kg</th>
+            <th class="p-3">Ventas</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let p of ventasData?.productos" class="border-t">
+            <td class="p-3">{{ p.nombre }}</td>
+            <td class="p-3">{{ p.unidades }}</td>
+            <td class="p-3">{{ p.kilos | number:'1.2-2' }}</td>
+            <td class="p-3">{{ p.ventas | currency:'MXN' }}</td>
+          </tr>
+
+          <tr *ngIf="!ventasData?.productos?.length">
+            <td colspan="4" class="p-4 text-center text-stone-500">
+              Sin ventas en este periodo.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Ventas por día</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Fecha</th>
+            <th class="p-3">Pedidos</th>
+            <th class="p-3">B2C</th>
+            <th class="p-3">B2B</th>
+            <th class="p-3">Total</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let e of ventasData?.evolucion" class="border-t">
+            <td class="p-3">{{ formatearFecha(e.fecha) }}</td>
+            <td class="p-3">{{ e.pedidos }}</td>
+            <td class="p-3">{{ e.ventas_b2c | currency:'MXN' }}</td>
+            <td class="p-3">{{ e.ventas_b2b | currency:'MXN' }}</td>
+            <td class="p-3 font-semibold">
+              {{ e.ventas | currency:'MXN' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Direcciones de entrega con ventas</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Dirección registrada</th>
+            <th class="p-3">Pedidos</th>
+            <th class="p-3">Ventas</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let z of ventasData?.zonas" class="border-t">
+            <td class="p-3">{{ z.zona_registrada }}</td>
+            <td class="p-3">{{ z.pedidos }}</td>
+            <td class="p-3">{{ z.ventas | currency:'MXN' }}</td>
+          </tr>
+
+          <tr *ngIf="!ventasData?.zonas?.length">
+            <td colspan="3" class="p-4 text-center text-stone-500">
+              No hay direcciones registradas para este periodo.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================================================== -->
+  <!-- CLIENTES -->
+  <!-- ================================================== -->
+
+  <section *ngIf="pestana === 'clientes'" class="space-y-5">
+    <h2 class="text-lg font-bold">Clientes y retención</h2>
+
+    <div *ngIf="clientesData?.resumen as r"
+      class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Total de clientes</p>
+        <p class="text-2xl font-bold">{{ r.total || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">B2C</p>
+        <p class="text-2xl font-bold">{{ r.clientes_b2c || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">B2B</p>
+        <p class="text-2xl font-bold">{{ r.clientes_b2b || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Nuevos en el periodo</p>
+        <p class="text-2xl font-bold">{{ r.nuevos_periodo || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Usuarios activos</p>
+        <p class="text-2xl font-bold">{{ r.usuarios_activos || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Usuarios inactivos</p>
+        <p class="text-2xl font-bold">{{ r.usuarios_inactivos || 0 }}</p>
+      </div>
+    </div>
+
+    <div *ngIf="clientesData?.retencion as r"
+      class="grid gap-3 sm:grid-cols-3">
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Clientes con compras</p>
+        <p class="text-2xl font-bold">{{ r.clientes_con_pedidos || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Clientes recurrentes</p>
+        <p class="text-2xl font-bold">{{ r.clientes_recurrentes || 0 }}</p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Una sola compra</p>
+        <p class="text-2xl font-bold">{{ r.clientes_una_compra || 0 }}</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Historial resumido de clientes</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Cliente</th>
+            <th class="p-3">Tipo</th>
+            <th class="p-3">Pedidos</th>
+            <th class="p-3">Comprado</th>
+            <th class="p-3">Última compra</th>
+            <th class="p-3">Actividad</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let c of clientesData?.clientes" class="border-t">
+            <td class="p-3">{{ c.nombre }}</td>
+            <td class="p-3">{{ c.tipo }}</td>
+            <td class="p-3">{{ c.pedidos_entregados }}</td>
+            <td class="p-3">{{ c.total_comprado | currency:'MXN' }}</td>
+            <td class="p-3">
+              {{ c.ultima_compra ? formatearFecha(c.ultima_compra) : '—' }}
+            </td>
+            <td class="p-3">{{ c.estado_compra }}</td>
+          </tr>
+
+          <tr *ngIf="!clientesData?.clientes?.length">
+            <td colspan="6" class="p-4 text-center text-stone-500">
+              No hay clientes para mostrar.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================================================== -->
+  <!-- MARKETING -->
+  <!-- ================================================== -->
+
+  <section *ngIf="pestana === 'marketing'" class="space-y-5">
+    <h2 class="text-lg font-bold">Campañas y marketing</h2>
+
+    <!-- CREAR CAMPAÑA -->
+    <form
+      (ngSubmit)="crearCampana()"
+      class="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-2">
+
+      <h3 class="font-semibold md:col-span-2">Registrar campaña</h3>
+
+      <label class="text-sm">
+        Nombre
+        <input
+          name="nombreCampana"
+          [(ngModel)]="nuevaCampana.nombre"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Canal
+        <select
+          name="canalCampana"
+          [(ngModel)]="nuevaCampana.canal"
+          class="mt-1 w-full rounded-lg border p-2">
+          <option *ngFor="let c of canales" [value]="c.valor">
+            {{ c.texto }}
+          </option>
+        </select>
+      </label>
+
+      <label class="text-sm">
+        Fecha inicial
+        <input
+          type="date"
+          name="inicioCampana"
+          [(ngModel)]="nuevaCampana.fecha_inicio"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Fecha final
+        <input
+          type="date"
+          name="finCampana"
+          [(ngModel)]="nuevaCampana.fecha_fin"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Presupuesto
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          name="presupuestoCampana"
+          [(ngModel)]="nuevaCampana.presupuesto"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Descripción
+        <input
+          name="descripcionCampana"
+          [(ngModel)]="nuevaCampana.descripcion"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <button
+        type="submit"
+        class="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white md:col-span-2">
+        Guardar campaña
+      </button>
+    </form>
+
+    <!-- EDITAR CAMPAÑA -->
+    <div
+      *ngIf="campanaEditandoId !== null"
+      class="space-y-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
+
+      <div>
+        <h3 class="text-lg font-bold">Editar campaña</h3>
+        <p class="text-sm text-stone-600">
+          Modifica los datos de la campaña seleccionada.
+        </p>
+      </div>
+
+      <div class="grid gap-3 md:grid-cols-2">
+        <label class="text-sm">
+          Nombre
+          <input
+            name="editarNombreCampana"
+            [(ngModel)]="campanaEditada.nombre"
+            required
+            class="mt-1 w-full rounded-lg border bg-white p-2">
+        </label>
+
+        <label class="text-sm">
+          Canal
+          <select
+            name="editarCanalCampana"
+            [(ngModel)]="campanaEditada.canal"
+            class="mt-1 w-full rounded-lg border bg-white p-2">
+            <option *ngFor="let c of canales" [value]="c.valor">
+              {{ c.texto }}
+            </option>
+          </select>
+        </label>
+
+        <label class="text-sm">
+          Fecha inicial
+          <input
+            type="date"
+            name="editarInicioCampana"
+            [(ngModel)]="campanaEditada.fecha_inicio"
+            class="mt-1 w-full rounded-lg border bg-white p-2">
+        </label>
+
+        <label class="text-sm">
+          Fecha final
+          <input
+            type="date"
+            name="editarFinCampana"
+            [(ngModel)]="campanaEditada.fecha_fin"
+            class="mt-1 w-full rounded-lg border bg-white p-2">
+        </label>
+
+        <label class="text-sm">
+          Presupuesto
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            name="editarPresupuestoCampana"
+            [(ngModel)]="campanaEditada.presupuesto"
+            class="mt-1 w-full rounded-lg border bg-white p-2">
+        </label>
+
+        <label class="text-sm">
+          Descripción
+          <input
+            name="editarDescripcionCampana"
+            [(ngModel)]="campanaEditada.descripcion"
+            class="mt-1 w-full rounded-lg border bg-white p-2">
+        </label>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          (click)="guardarEdicionCampana()"
+          class="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white">
+          Guardar cambios
+        </button>
+
+        <button
+          type="button"
+          (click)="cancelarEdicionCampana()"
+          class="rounded-lg border bg-white px-4 py-2">
+          Cancelar
+        </button>
+      </div>
+    </div>
+
+    <!-- TABLA DE CAMPAÑAS -->
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Campañas registradas</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Campaña</th>
+            <th class="p-3">Canal</th>
+            <th class="p-3">Presupuesto</th>
+            <th class="p-3">Gasto</th>
+            <th class="p-3">Registros</th>
+            <th class="p-3">Ventas atribuidas</th>
+            <th class="p-3">ROAS</th>
+            <th class="p-3">Estado</th>
+            <th class="p-3">Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let c of campanas" class="border-t">
+            <td class="p-3 font-medium">{{ c.nombre }}</td>
+            <td class="p-3">{{ c.canal }}</td>
+            <td class="p-3">{{ c.presupuesto | currency:'MXN' }}</td>
+            <td class="p-3">{{ c.gasto | currency:'MXN' }}</td>
+            <td class="p-3">{{ c.registros }}</td>
+            <td class="p-3">
+              {{ c.ventas_atribuidas | currency:'MXN' }}
+            </td>
+            <td class="p-3">{{ c.roas | number:'1.2-2' }}</td>
+
+            <td class="p-3">
+              <span
+                *ngIf="c.activa"
+                class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-800">
+                Activa
+              </span>
+
+              <span
+                *ngIf="!c.activa"
+                class="rounded-full bg-stone-200 px-2 py-1 text-xs font-semibold text-stone-700">
+                Inactiva
+              </span>
+            </td>
+
+            <td class="p-3">
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  (click)="iniciarEdicionCampana(c)"
+                  class="font-medium text-blue-700 underline">
+                  Editar
+                </button>
+
+                <button
+                  *ngIf="c.activa"
+                  type="button"
+                  (click)="eliminarCampana(c.id_campana)"
+                  class="font-medium text-red-700 underline">
+                  Desactivar
+                </button>
+
+                <button
+                  *ngIf="!c.activa"
+                  type="button"
+                  (click)="reactivarCampana(c)"
+                  class="font-medium text-green-700 underline">
+                  Reactivar
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="!campanas.length">
+            <td colspan="9" class="p-4 text-center text-stone-500">
+              Aún no hay campañas.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- REGISTRAR GASTO -->
+    <form
+      (ngSubmit)="crearGasto()"
+      class="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-2">
+
+      <h3 class="font-semibold md:col-span-2">
+        Registrar gasto de campaña
+      </h3>
+
+      <label class="text-sm">
+        Campaña
+        <select
+          name="gastoCampana"
+          [(ngModel)]="nuevoGasto.id_campana"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+
+          <option [ngValue]="0">Selecciona una campaña</option>
+
+          <option
+            *ngFor="let c of campanas"
+            [ngValue]="c.id_campana"
+            [disabled]="!c.activa">
+            {{ c.nombre }}{{ !c.activa ? ' (Inactiva)' : '' }}
+          </option>
+        </select>
+      </label>
+
+      <label class="text-sm">
+        Categoría
+        <select
+          name="categoriaGasto"
+          [(ngModel)]="nuevoGasto.categoria"
+          class="mt-1 w-full rounded-lg border p-2">
+          <option value="publicidad_b2c">Publicidad B2C</option>
+          <option value="muestras_b2b">Muestras B2B</option>
+          <option value="lead_ads_b2b">Lead Ads B2B</option>
+          <option value="referidos_cupones">Referidos y cupones</option>
+          <option value="bono_primer_pedido">Bono primer pedido</option>
+          <option value="empaque">Empaque</option>
+          <option value="infraestructura">Infraestructura</option>
+        </select>
+      </label>
+
+      <label class="text-sm">
+        Concepto
+        <input
+          name="conceptoGasto"
+          [(ngModel)]="nuevoGasto.concepto"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Monto
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          name="montoGasto"
+          [(ngModel)]="nuevoGasto.monto"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Fecha
+        <input
+          type="date"
+          name="fechaGasto"
+          [(ngModel)]="nuevoGasto.fecha"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <button
+        type="submit"
+        class="rounded-lg bg-stone-900 px-4 py-2 font-semibold text-white md:col-span-2">
+        Guardar gasto
+      </button>
+    </form>
+  </section>
+
+  <!-- ================================================== -->
+  <!-- SATISFACCIÓN -->
+  <!-- ================================================== -->
+
+  <section *ngIf="pestana === 'satisfaccion'" class="space-y-5">
+    <h2 class="text-lg font-bold">Satisfacción de clientes</h2>
+
+    <div *ngIf="satisfaccionData?.resumen as r"
+      class="grid gap-3 sm:grid-cols-2">
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Calificación promedio</p>
+        <p class="text-3xl font-bold">
+          {{ r.promedio | number:'1.1-2' }} / 5
+        </p>
+      </div>
+
+      <div class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-stone-500">Calificaciones recibidas</p>
+        <p class="text-3xl font-bold">
+          {{ r.total_calificaciones || 0 }}
+        </p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Evolución mensual</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Mes</th>
+            <th class="p-3">Calificaciones</th>
+            <th class="p-3">Promedio</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let e of satisfaccionData?.evolucion" class="border-t">
+            <td class="p-3">{{ e.mes }}</td>
+            <td class="p-3">{{ e.cantidad }}</td>
+            <td class="p-3">{{ e.promedio | number:'1.1-2' }}</td>
+          </tr>
+
+          <tr *ngIf="!satisfaccionData?.evolucion?.length">
+            <td colspan="3" class="p-4 text-center text-stone-500">
+              Sin calificaciones en este periodo.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Comentarios recientes</h3>
+
+      <div
+        *ngFor="let c of satisfaccionData?.comentarios"
+        class="border-t p-4">
+
+        <div class="flex flex-wrap justify-between gap-2">
+          <strong>{{ c.cliente }}</strong>
+          <span>
+            {{ c.estrellas }} / 5 · {{ formatearFecha(c.fecha) }}
+          </span>
+        </div>
+
+        <p class="mt-2 text-sm text-stone-700">
+          {{ c.comentario || 'Sin comentario.' }}
+        </p>
+      </div>
+
+      <p
+        *ngIf="!satisfaccionData?.comentarios?.length"
+        class="p-4 text-sm text-stone-500">
+        No hay comentarios para este periodo.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================== -->
+  <!-- COMPETENCIA -->
+  <!-- ================================================== -->
+
+  <section *ngIf="pestana === 'competencia'" class="space-y-5">
+    <h2 class="text-lg font-bold">Precios de la competencia</h2>
+
+    <!-- REGISTRAR PRECIO -->
+    <form
+      (ngSubmit)="crearCompetencia()"
+      class="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-2">
+
+      <h3 class="font-semibold md:col-span-2">
+        Registrar precio observado
+      </h3>
+
+      <label class="text-sm">
+        Competidor
+        <input
+          name="competidor"
+          [(ngModel)]="nuevoCompetidor.competidor"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Producto comparable
+        <input
+          name="productoComparable"
+          [(ngModel)]="nuevoCompetidor.producto_comparable"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Precio total
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          name="precioCompetencia"
+          [(ngModel)]="nuevoCompetidor.precio"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Cantidad en kg
+        <input
+          type="number"
+          min="0.001"
+          step="0.001"
+          name="kgCompetencia"
+          [(ngModel)]="nuevoCompetidor.cantidad_kg"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Fecha de observación
+        <input
+          type="date"
+          name="fechaCompetencia"
+          [(ngModel)]="nuevoCompetidor.fecha_observacion"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Fuente
+        <input
+          name="fuenteCompetencia"
+          [(ngModel)]="nuevoCompetidor.fuente"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm md:col-span-2">
+        Observaciones
+        <textarea
+          name="observacionesCompetencia"
+          [(ngModel)]="nuevoCompetidor.observaciones"
+          rows="2"
+          class="mt-1 w-full rounded-lg border p-2">
+        </textarea>
+      </label>
+
+      <button
+        type="submit"
+        class="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white md:col-span-2">
+        Registrar precio
+      </button>
+    </form>
+
+    <!-- TABLA Y EDICIÓN DE COMPETENCIA -->
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <h3 class="p-4 font-semibold">Registros de competencia</h3>
+
+      <table class="w-full text-left text-sm">
+        <thead class="bg-stone-100">
+          <tr>
+            <th class="p-3">Competidor</th>
+            <th class="p-3">Producto</th>
+            <th class="p-3">Precio</th>
+            <th class="p-3">Kg</th>
+            <th class="p-3">Precio/kg</th>
+            <th class="p-3">Fecha</th>
+            <th class="p-3">Fuente</th>
+            <th class="p-3">Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <ng-container *ngFor="let c of competencia">
+
+            <!-- FILA NORMAL -->
+            <tr
+              *ngIf="competenciaEditandoId !== c.id_registro"
+              class="border-t">
+
+              <td class="p-3">{{ c.competidor }}</td>
+              <td class="p-3">{{ c.producto_comparable }}</td>
+              <td class="p-3">{{ c.precio | currency:'MXN' }}</td>
+              <td class="p-3">{{ c.cantidad_kg }}</td>
+              <td class="p-3">
+                {{ precioPorKg(c) | currency:'MXN' }}
+              </td>
+              <td class="p-3">
+                {{ formatearFecha(c.fecha_observacion) }}
+              </td>
+              <td class="p-3">{{ c.fuente || '—' }}</td>
+
+              <td class="p-3">
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    (click)="iniciarEdicionCompetencia(c)"
+                    class="font-medium text-blue-700 underline">
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="eliminarCompetencia(c.id_registro)"
+                    class="font-medium text-red-700 underline">
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- FILA DE EDICIÓN -->
+            <tr
+              *ngIf="competenciaEditandoId === c.id_registro"
+              class="border-t bg-amber-50">
+
+              <td colspan="8" class="p-4">
+                <h4 class="mb-3 font-bold">
+                  Editar precio observado
+                </h4>
+
+                <div class="grid gap-3 md:grid-cols-2">
+
+                  <label class="text-sm">
+                    Competidor
+                    <input
+                      [(ngModel)]="competenciaEditada.competidor"
+                      [name]="'editarCompetidor' + c.id_registro"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                  </label>
+
+                  <label class="text-sm">
+                    Producto comparable
+                    <input
+                      [(ngModel)]="competenciaEditada.producto_comparable"
+                      [name]="'editarProducto' + c.id_registro"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                  </label>
+
+                  <label class="text-sm">
+                    Precio total
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      [(ngModel)]="competenciaEditada.precio"
+                      [name]="'editarPrecio' + c.id_registro"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                  </label>
+
+                  <label class="text-sm">
+                    Cantidad en kg
+                    <input
+                      type="number"
+                      min="0.001"
+                      step="0.001"
+                      [(ngModel)]="competenciaEditada.cantidad_kg"
+                      [name]="'editarKg' + c.id_registro"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                  </label>
+
+                  <label class="text-sm">
+                    Fecha de observación
+                    <input
+                      type="date"
+                      [(ngModel)]="competenciaEditada.fecha_observacion"
+                      [name]="'editarFecha' + c.id_registro"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                  </label>
+
+                  <label class="text-sm">
+                    Fuente
+                    <input
+                      [(ngModel)]="competenciaEditada.fuente"
+                      [name]="'editarFuente' + c.id_registro"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                  </label>
+
+                  <label class="text-sm md:col-span-2">
+                    Observaciones
+                    <textarea
+                      [(ngModel)]="competenciaEditada.observaciones"
+                      [name]="'editarObservaciones' + c.id_registro"
+                      rows="2"
+                      class="mt-1 w-full rounded-lg border bg-white p-2">
+                    </textarea>
+                  </label>
+                </div>
+
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    (click)="guardarEdicionCompetencia()"
+                    class="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white">
+                    Guardar cambios
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="cancelarEdicionCompetencia()"
+                    class="rounded-lg border bg-white px-4 py-2">
+                    Cancelar
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+          </ng-container>
+
+          <tr *ngIf="!competencia.length">
+            <td colspan="8" class="p-4 text-center text-stone-500">
+              Aún no hay precios registrados.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================================================== -->
+  <!-- CALENDARIO -->
+  <!-- ================================================== -->
+
+  <section *ngIf="pestana === 'calendario'" class="space-y-5">
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-stone-900">
+          Calendario administrativo
+        </h2>
+        <p class="text-sm text-stone-500">
+          Organiza actividades, responsables y fechas importantes.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="mostrarFormularioActividad = !mostrarFormularioActividad"
+        class="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white">
+        {{ mostrarFormularioActividad ? 'Cerrar formulario' : '+ Nueva actividad' }}
+      </button>
+    </div>
+
+    <!-- NUEVA ACTIVIDAD -->
+    <form
+      *ngIf="mostrarFormularioActividad"
+      (ngSubmit)="crearActividad()"
+      class="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-2">
+
+      <h3 class="font-semibold md:col-span-2">
+        Registrar nueva actividad
+      </h3>
+
+      <label class="text-sm">
+        Título
+        <input
+          name="tituloActividad"
+          [(ngModel)]="nuevaActividad.titulo"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Categoría
+        <select
+          name="categoriaActividad"
+          [(ngModel)]="nuevaActividad.categoria"
+          class="mt-1 w-full rounded-lg border p-2">
+          <option value="Marketing">Marketing</option>
+          <option value="Operaciones">Operaciones</option>
+          <option value="Ventas">Ventas</option>
+          <option value="Administración">Administración</option>
+          <option value="Inventario">Inventario</option>
+          <option value="Atención al cliente">Atención al cliente</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </label>
+
+      <label class="text-sm">
+        Fecha y hora de inicio
+        <input
+          type="datetime-local"
+          name="inicioActividad"
+          [(ngModel)]="nuevaActividad.fecha_inicio"
+          required
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Fecha y hora final
+        <input
+          type="datetime-local"
+          name="finActividad"
+          [(ngModel)]="nuevaActividad.fecha_fin"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Responsable
+        <input
+          type="text"
+          name="responsableActividad"
+          [(ngModel)]="nuevaActividad.responsable"
+          placeholder="Nombre del responsable"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <label class="text-sm">
+        Descripción
+        <input
+          name="descripcionActividad"
+          [(ngModel)]="nuevaActividad.descripcion"
+          class="mt-1 w-full rounded-lg border p-2">
+      </label>
+
+      <button
+        type="submit"
+        class="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white md:col-span-2">
+        Agregar actividad
+      </button>
+    </form>
+
+    <!-- CALENDARIO MENSUAL -->
+    <div class="overflow-hidden rounded-xl border bg-white">
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+        <div>
+          <h3 class="text-lg font-bold capitalize">
+            {{ nombreMesCalendario }}
+          </h3>
+          <p class="text-xs text-stone-500">
+            Selecciona un día para consultar sus actividades.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="mesAnterior()"
+            aria-label="Mes anterior"
+            class="rounded-lg border p-2 hover:bg-stone-100">
+            ‹
+          </button>
+
+          <button
+            type="button"
+            (click)="irAMesActual()"
+            class="rounded-lg border px-3 py-2 text-sm hover:bg-stone-100">
+            Hoy
+          </button>
+
+          <button
+            type="button"
+            (click)="mesSiguiente()"
+            aria-label="Mes siguiente"
+            class="rounded-lg border p-2 hover:bg-stone-100">
+            ›
+          </button>
+        </div>
+      </div>
+
+      <!-- LEYENDA -->
+      <div class="flex flex-wrap gap-4 border-b px-4 py-3 text-xs text-stone-600">
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+          Pendiente
+        </span>
+
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>
+          En proceso
+        </span>
+
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>
+          Completada
+        </span>
+
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-stone-400"></span>
+          Cancelada
+        </span>
+      </div>
+
+      <!-- DÍAS DE LA SEMANA -->
+      <div class="grid grid-cols-7 border-b bg-stone-50">
+        <div
+          *ngFor="let dia of diasSemana"
+          class="p-2 text-center text-xs font-semibold text-stone-500">
+          {{ dia }}
+        </div>
+      </div>
+
+      <!-- CUADRÍCULA -->
+      <div class="grid grid-cols-7">
+        <button
+          *ngFor="let dia of diasCalendario"
+          type="button"
+          (click)="seleccionarDia(dia.fecha)"
+          class="relative min-h-20 border-b border-r p-1 text-left transition hover:bg-amber-50 sm:min-h-24 sm:p-2"
+          [class.bg-stone-50]="!dia.esMesActual"
+          [class.bg-amber-50]="dia.esSeleccionado"
+          [class.ring-2]="dia.esSeleccionado"
+          [class.ring-inset]="dia.esSeleccionado"
+          [class.ring-amber-600]="dia.esSeleccionado">
+
+          <div class="flex items-center justify-between">
+            <span
+              class="flex h-7 w-7 items-center justify-center rounded-full text-sm"
+              [class.bg-amber-700]="dia.esHoy"
+              [class.text-white]="dia.esHoy"
+              [class.font-bold]="dia.esSeleccionado">
+              {{ dia.numero }}
+            </span>
+
+            <span
+              *ngIf="dia.actividades.length"
+              class="text-xs text-stone-400">
+              {{ dia.actividades.length }}
+            </span>
+          </div>
+
+          <div class="mt-1 hidden space-y-1 sm:block">
+            <div
+              *ngFor="let actividad of dia.actividades.slice(0, 2)"
+              class="truncate rounded px-1 py-0.5 text-[10px] font-medium"
+              [ngClass]="claseEstado(actividad.estado)">
+              {{ horaActividad(actividad.fecha_inicio) }}
+              {{ actividad.titulo }}
+            </div>
+
+            <p
+              *ngIf="dia.actividades.length > 2"
+              class="text-[10px] text-stone-500">
+              +{{ dia.actividades.length - 2 }} más
+            </p>
+          </div>
+
+          <div class="mt-2 flex flex-wrap gap-1 sm:hidden">
+            <span
+              *ngFor="let actividad of dia.actividades.slice(0, 4)"
+              class="h-2 w-2 rounded-full"
+              [ngClass]="puntoEstado(actividad.estado)">
+            </span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ACTIVIDADES DEL DÍA -->
+    <div class="space-y-3">
+      <div>
+        <h3 class="font-bold text-stone-900">
+          Actividades del {{ fechaSeleccionadaTexto }}
+        </h3>
+        <p class="text-sm text-stone-500">
+          {{ actividadesDelDia.length }}
+          actividad(es) programada(s) para este día.
+        </p>
+      </div>
+
+      <div
+        *ngIf="!actividadesDelDia.length"
+        class="rounded-xl border border-dashed bg-white p-6 text-center">
+        <p class="font-medium text-stone-700">
+          No hay actividades para este día.
+        </p>
+        <p class="mt-1 text-sm text-stone-500">
+          Puedes registrar una nueva actividad usando el botón de arriba.
+        </p>
+      </div>
+
+      <article
+        *ngFor="let a of actividadesDelDia"
+        class="space-y-3 rounded-xl border bg-white p-4">
+
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="font-bold text-stone-900">{{ a.titulo }}</h4>
+
+              <span
+                class="rounded-full px-2 py-1 text-xs font-semibold"
+                [ngClass]="claseEstado(a.estado)">
+                {{ textoEstado(a.estado) }}
+              </span>
+            </div>
+
+            <p class="mt-1 text-sm text-stone-500">
+              {{ a.categoria || 'Sin categoría' }}
+              · {{ a.responsable || 'Sin responsable' }}
+            </p>
+
+            <p class="mt-1 text-sm text-stone-600">
+              <span class="font-medium">Horario:</span>
+              {{ formatearFechaHora(a.fecha_inicio) }}
+
+              <span *ngIf="a.fecha_fin">
+                — {{ horaActividad(a.fecha_fin) }}
+              </span>
+            </p>
+
+            <p *ngIf="a.descripcion" class="mt-2 text-sm text-stone-600">
+              {{ a.descripcion }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            (click)="eliminarActividad(a.id_actividad)"
+            class="text-sm font-medium text-red-700 hover:underline">
+            Eliminar
+          </button>
+        </div>
+
+        <!-- EDICIÓN DE ACTIVIDAD -->
+        <div class="grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-4">
+
+          <label class="text-sm">
+            Estado
+            <select
+              [(ngModel)]="a.estado"
+              [name]="'estado' + a.id_actividad"
+              class="mt-1 w-full rounded-lg border p-2">
+              <option value="pendiente">Pendiente</option>
+              <option value="en_proceso">En proceso</option>
+              <option value="completada">Completada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+          </label>
+
+          <label class="text-sm">
+            Cumplimiento (%)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              [(ngModel)]="a.porcentaje_cumplimiento"
+              [name]="'porcentaje' + a.id_actividad"
+              class="mt-1 w-full rounded-lg border p-2">
+          </label>
+
+          <label class="text-sm">
+            Responsable
+            <input
+              type="text"
+              [(ngModel)]="a.responsable"
+              [name]="'responsable' + a.id_actividad"
+              class="mt-1 w-full rounded-lg border p-2"
+              placeholder="Nombre del responsable">
+          </label>
+
+          <div class="flex items-end">
+            <button
+              type="button"
+              (click)="actualizarActividad(a)"
+              class="w-full rounded-lg bg-stone-900 px-4 py-2 font-semibold text-white hover:bg-stone-700">
+              Guardar cambios
+            </button>
+          </div>
+        </div>
+
+        <!-- BARRA DE PROGRESO -->
+        <div>
+          <div class="mb-1 flex justify-between text-xs text-stone-500">
+            <span>Progreso de la actividad</span>
+            <span>{{ a.porcentaje_cumplimiento || 0 }}%</span>
+          </div>
+
+          <div class="h-2 overflow-hidden rounded-full bg-stone-100">
+            <div
+              class="h-full rounded-full bg-amber-600 transition-all"
+              [style.width.%]="porcentajeSeguro(a.porcentaje_cumplimiento)">
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- TODAS LAS ACTIVIDADES DEL MES -->
+    <div class="overflow-hidden rounded-xl border bg-white">
+      <div class="border-b p-4">
+        <h3 class="font-bold">Todas las actividades del mes</h3>
+        <p class="text-sm text-stone-500">
+          Consulta las actividades programadas en {{ nombreMesCalendario }}.
+        </p>
+      </div>
+
+      <div
+        *ngIf="actividadesDelMes.length; else sinActividadesMes"
+        class="divide-y">
+
+        <button
+          *ngFor="let a of actividadesDelMes"
+          type="button"
+          (click)="seleccionarFechaDeActividad(a)"
+          class="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-stone-50">
+
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-amber-50 text-amber-800">
+              <span class="text-lg font-bold">
+                {{ numeroDia(a.fecha_inicio) }}
+              </span>
+              <span class="text-[10px] uppercase">
+                {{ abreviaturaMes(a.fecha_inicio) }}
+              </span>
+            </div>
+
+            <div class="min-w-0">
+              <p class="truncate font-semibold text-stone-900">
+                {{ a.titulo }}
+              </p>
+
+              <p class="text-xs text-stone-500">
+                {{ a.categoria }} · {{ a.responsable || 'Sin responsable' }}
+              </p>
+
+              <p class="text-xs text-stone-500">
+                {{ horaActividad(a.fecha_inicio) }}
+              </p>
+            </div>
+          </div>
+
+          <span
+            class="rounded-full px-2 py-1 text-xs font-semibold"
+            [ngClass]="claseEstado(a.estado)">
+            {{ textoEstado(a.estado) }}
+          </span>
+        </button>
+      </div>
+
+      <ng-template #sinActividadesMes>
+        <p class="p-6 text-center text-sm text-stone-500">
+          No hay actividades registradas para este mes.
+        </p>
+      </ng-template>
+    </div>
+  </section>
+
+</div>

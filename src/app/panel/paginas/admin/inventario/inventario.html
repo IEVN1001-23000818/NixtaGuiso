@@ -1,0 +1,1421 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-3xl lg:text-4xl font-extrabold">Inventario y producción</h1>
+    <p class="text-sm opacity-70">Stock, compras, lotes y mermas de la cocina</p>
+  </div>
+
+  <div class="flex flex-wrap gap-2">
+    @for (t of [['stock','Stock actual','inventory'],['compras','Compras','shopping_bag'],['produccion','Producción','soup_kitchen'],['mermas','Mermas','delete_sweep']]; track t[0]) {
+      <button
+        (click)="pestana.set($any(t[0]))"
+        class="btn btn-chico shadow-sm"
+        [class]="pestana() === t[0] ? 'bg-nixta-verde text-white' : 'bg-white'"
+      >
+        <span class="material-symbols-rounded text-lg">{{ t[2] }}</span>
+        {{ t[1] }}
+
+        @if (t[0] === 'stock' && porSurtir() > 0) {
+          <span class="chip bg-nixta-amarillo text-nixta-cafe">{{ porSurtir() }}</span>
+        }
+      </button>
+    }
+  </div>
+</div>
+
+@switch (pestana()) {
+
+  <!-- ============================================================ -->
+  <!-- STOCK -->
+  <!-- ============================================================ -->
+
+  @case ('stock') {
+    <section class="mt-5 grid gap-5 2xl:grid-cols-[1fr_340px] items-start">
+
+      <div class="space-y-5">
+
+        <!-- INSUMOS -->
+        <div class="tarjeta overflow-x-auto">
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="titulo-seccion">Insumos y empaques</h2>
+
+            <div class="flex flex-wrap gap-2">
+              <button
+                (click)="filtroStock.set('todos')"
+                class="chip"
+                [class]="filtroStock() === 'todos' ? 'chip bg-nixta-cafe text-white' : 'chip bg-nixta-crema'"
+              >
+                Todos
+              </button>
+
+              <button
+                (click)="filtroStock.set('optimo')"
+                class="chip"
+                [class]="filtroStock() === 'optimo' ? 'chip bg-nixta-verde text-white' : 'chip bg-nixta-crema'"
+              >
+                Óptimos
+              </button>
+
+              <button
+                (click)="filtroStock.set('por_surtir')"
+                class="chip"
+                [class]="filtroStock() === 'por_surtir' ? 'chip bg-nixta-naranja text-nixta-cafe' : 'chip bg-nixta-crema'"
+              >
+                Por surtir
+              </button>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            class="campo-gris mt-3"
+            [ngModel]="buscarInsumo()"
+            (ngModelChange)="buscarInsumo.set($event)"
+            name="buscarInsumo"
+            placeholder="Buscar insumo por nombre..."
+          >
+
+          <table class="tabla mt-3">
+            <thead>
+              <tr>
+                <th>Insumo</th>
+                <th class="text-right">Existencia</th>
+                <th class="text-right">Mínimo</th>
+                <th class="w-36">Nivel</th>
+                <th class="text-right">Costo</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (i of insumosFiltrados(); track i.id_insumo) {
+                <tr>
+                  <td class="font-semibold">{{ i.nombre }}</td>
+
+                  <td class="text-right">
+                    {{ i.existencia | number:'1.0-3' }} {{ i.unidad }}
+                  </td>
+
+                  <td class="text-right">
+                    {{ i.stock_minimo | number:'1.0-3' }}
+                  </td>
+
+                  <td>
+                    <div class="h-2.5 rounded-full bg-nixta-crema overflow-hidden">
+                      <div
+                        class="h-full rounded-full"
+                        [class]="i.estado === 'optimo' ? 'bg-nixta-verde' : 'bg-nixta-naranja'"
+                        [style.width.%]="nivel(i.existencia, i.stock_minimo)"
+                      ></div>
+                    </div>
+                  </td>
+
+                  <td class="text-right">
+                    {{ i.costo_unitario !== null
+                      ? (i.costo_unitario | currency:'MXN':'symbol-narrow':'1.2-2')
+                      : '—' }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="chip"
+                      [class]="i.estado === 'optimo'
+                        ? 'chip bg-nixta-verde text-white'
+                        : 'chip bg-nixta-naranja text-nixta-cafe'"
+                    >
+                      {{ i.estado === 'optimo' ? 'Óptimo' : 'Por surtir' }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <button
+                      (click)="editarInsumo(i)"
+                      class="chip bg-nixta-crema hover:bg-nixta-amarillo"
+                    >
+                      Editar
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="text-center opacity-60 py-5">
+                    No se encontraron insumos
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PRODUCTO TERMINADO -->
+        <div class="tarjeta overflow-x-auto">
+          <h2 class="titulo-seccion">Producto terminado (listo para vender)</h2>
+
+          <table class="tabla mt-3">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Presentación</th>
+                <th class="text-right">Existencia</th>
+                <th class="w-56">Reabastecer</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (p of terminado(); track p.id_producto) {
+                <tr [class.bg-red-50]="p.existencia <= 0">
+                  <td class="font-semibold">{{ p.nombre }}</td>
+                  <td>{{ p.presentacion }}</td>
+
+                  <td
+                    class="text-right font-bold"
+                    [class.text-red-600]="p.existencia <= 0"
+                  >
+                    {{ p.existencia | number:'1.0-2' }}
+                    <span class="text-xs font-normal opacity-75">
+                      ({{ p.presentacion }})
+                    </span>
+                  </td>
+
+                  <td>
+                    <div class="flex gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        class="campo-gris py-1 w-24"
+                        [(ngModel)]="cantidades[p.id_producto]"
+                        [name]="'c' + p.id_producto"
+                        placeholder="+0"
+                      >
+
+                      <button
+                        (click)="reabastecer(p)"
+                        class="btn-verde btn-chico"
+                      >
+                        Sumar
+                      </button>
+                    </div>
+                  </td>
+
+                  <td>
+                    <button
+                      (click)="ajustar(p)"
+                      class="chip bg-nixta-crema hover:bg-nixta-amarillo"
+                    >
+                      Ajustar conteo
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center opacity-60 py-5">
+                    Sin productos terminados
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <p class="mt-2 text-xs opacity-60">
+            Lo normal es que la existencia suba con la producción por lotes;
+            "Sumar" y "Ajustar conteo" son para correcciones.
+          </p>
+        </div>
+      </div>
+
+      <!-- EDITAR O CREAR INSUMO -->
+      <div class="tarjeta grid gap-3 2xl:sticky 2xl:top-24">
+
+        @if (insumoEditado(); as ie) {
+          <h2 class="titulo-seccion">Editar insumo</h2>
+
+          <label>
+            <span class="etiqueta">Nombre</span>
+            <input
+              class="campo-gris"
+              [(ngModel)]="ie.nombre"
+              name="enombre"
+            >
+          </label>
+
+          <p class="text-xs opacity-70">Unidad: {{ ie.unidad }}</p>
+
+          <label>
+            <span class="etiqueta">Stock mínimo</span>
+            <input
+              class="campo-gris"
+              type="number"
+              [(ngModel)]="ie.stock_minimo"
+              name="eminimo"
+            >
+          </label>
+
+          <label>
+            <span class="etiqueta">Costo unitario</span>
+            <input
+              class="campo-gris"
+              type="number"
+              step="0.01"
+              [(ngModel)]="ie.costo_unitario"
+              name="ecosto"
+            >
+          </label>
+
+          <label class="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              [(ngModel)]="ie.activo"
+              name="eactivo"
+              class="w-4 h-4 accent-nixta-verde"
+            >
+            Activo (desmarcar para darlo de baja)
+          </label>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              (click)="insumoEditado.set(null)"
+              class="btn-borde btn-chico"
+            >
+              Cancelar
+            </button>
+
+            <button
+              (click)="guardarInsumo()"
+              class="btn-verde btn-chico"
+            >
+              Guardar
+            </button>
+          </div>
+
+        } @else {
+          <h2 class="titulo-seccion">Nuevo insumo</h2>
+
+          <input
+            class="campo-gris"
+            [(ngModel)]="nuevoInsumo.nombre"
+            name="nombre"
+            placeholder="Nombre"
+          >
+
+          <select
+            class="campo-gris"
+            [(ngModel)]="nuevoInsumo.unidad"
+            name="unidad"
+          >
+            <option value="kg">kg</option>
+            <option value="L">L</option>
+            <option value="pieza">pieza</option>
+          </select>
+
+          <input
+            class="campo-gris"
+            type="number"
+            [(ngModel)]="nuevoInsumo.stock_minimo"
+            name="minimo"
+            placeholder="Stock mínimo"
+          >
+
+          <input
+            class="campo-gris"
+            type="number"
+            step="0.01"
+            [(ngModel)]="nuevoInsumo.costo_unitario"
+            name="costo"
+            placeholder="Costo unitario (opcional)"
+          >
+
+          <button
+            (click)="crearInsumo()"
+            class="btn-verde"
+            [disabled]="!nuevoInsumo.nombre"
+          >
+            Agregar insumo
+          </button>
+
+          <p class="text-xs opacity-60">
+            Empieza en 0: registra una compra para darle existencia.
+          </p>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ============================================================ -->
+  <!-- COMPRAS -->
+  <!-- ============================================================ -->
+
+  @case ('compras') {
+    <section class="mt-5 grid gap-5 xl:grid-cols-[340px_1fr] items-start">
+
+      <div class="tarjeta grid gap-3">
+        <h2 class="titulo-seccion">Registrar compra</h2>
+
+        <select
+          class="campo-gris"
+          [(ngModel)]="compra.id_insumo"
+          name="insumo"
+        >
+          <option [ngValue]="0" disabled>Elige el insumo</option>
+
+          @for (i of insumos(); track i.id_insumo) {
+            <option [ngValue]="i.id_insumo">
+              {{ i.nombre }} ({{ i.unidad }})
+            </option>
+          }
+        </select>
+
+        <input
+          class="campo-gris"
+          type="number"
+          step="0.001"
+          [(ngModel)]="compra.cantidad"
+          name="cantidad"
+          placeholder="Cantidad"
+        >
+
+        <input
+          class="campo-gris"
+          type="number"
+          step="0.01"
+          [(ngModel)]="compra.costo_total"
+          name="costo"
+          placeholder="Costo total pagado"
+        >
+
+        <input
+          class="campo-gris"
+          [(ngModel)]="compra.proveedor"
+          name="proveedor"
+          placeholder="Proveedor (opcional)"
+        >
+
+        <button
+          (click)="registrarCompra()"
+          class="btn-verde"
+          [disabled]="!compra.id_insumo || !compra.cantidad || compra.costo_total === null"
+        >
+          Registrar compra
+        </button>
+
+        <p class="text-xs opacity-60">
+          Suma la cantidad al insumo y actualiza su costo unitario.
+        </p>
+      </div>
+
+      <div class="tarjeta overflow-x-auto">
+        <h2 class="titulo-seccion">Historial de compras</h2>
+
+        <table class="tabla mt-3">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Insumo</th>
+              <th class="text-right">Cantidad</th>
+              <th class="text-right">Costo</th>
+              <th>Proveedor</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (c of compras(); track c.id_compra) {
+              <tr>
+                <td class="text-xs">{{ c.fecha }}</td>
+                <td>{{ c.insumo }}</td>
+
+                <td class="text-right">
+                  {{ c.cantidad | number:'1.0-3' }} {{ c.unidad }}
+                </td>
+
+                <td class="text-right">
+                  {{ c.costo_total | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                </td>
+
+                <td>{{ c.proveedor ?? '—' }}</td>
+
+                <td>
+                  <button
+                    (click)="anular('compra', c.id_compra)"
+                    class="chip bg-red-50 text-red-700"
+                  >
+                    Anular
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center opacity-60">
+                  Sin compras
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <!-- ============================================================ -->
+  <!-- PRODUCCIÓN -->
+  <!-- ============================================================ -->
+
+  @case ('produccion') {
+    <section class="mt-5 grid gap-5 xl:grid-cols-[420px_1fr] items-start">
+
+      <div class="space-y-5">
+
+        <!-- REGISTRAR PRODUCCIÓN CON RECETA EXISTENTE -->
+        <div class="tarjeta grid gap-3">
+
+          <div>
+            <h2 class="titulo-seccion">Registrar lote producido</h2>
+            <p class="text-xs opacity-70 mt-1">
+              Selecciona una receta guardada. El sistema mostrará cuánto
+              necesitas y cuánto puedes producir con las existencias actuales.
+            </p>
+          </div>
+
+          <label>
+            <span class="etiqueta">Buscar receta o producto</span>
+            <input
+            type="text"
+            class="campo-gris"
+            [ngModel]="buscarReceta()"
+            (ngModelChange)="buscarReceta.set($event)"
+            name="buscarReceta"
+            placeholder="Buscar receta por nombre..."
+          >
+          </label>
+
+          <label>
+            <span class="etiqueta">Receta que vas a producir</span>
+
+            <select
+              class="campo-gris"
+              [(ngModel)]="produccion.id_receta"
+              name="receta"
+            >
+              <option [ngValue]="0">Elige una receta</option>
+
+              @for (r of recetasFiltradas(); track r.id_receta) {
+                <option [ngValue]="r.id_receta">
+                  {{ r.producto }} · {{ r.nombre }}
+                </option>
+              }
+            </select>
+          </label>
+
+          @if (recetaElegida(); as r) {
+            <div class="rounded-2xl bg-nixta-crema p-3 grid gap-3">
+
+              <div class="flex gap-3 items-center">
+                @if (r.imagen_url) {
+                  <img
+                    [src]="imagenProducto(r.imagen_url)"
+                    [alt]="r.producto"
+                    class="w-20 h-20 rounded-xl object-cover bg-white"
+                  >
+                }
+
+                <div class="min-w-0">
+                  <p class="font-bold text-base">{{ r.producto }}</p>
+                  <p class="text-xs opacity-70">{{ r.nombre }}</p>
+                  <p class="text-xs opacity-70">{{ r.presentacion }}</p>
+                  @if (r.categoria) {
+                    <p class="text-xs opacity-70">{{ r.categoria }}</p>
+                  }
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 text-sm">
+                <div class="bg-white rounded-xl p-2">
+                  <p class="text-xs opacity-60">Rendimiento por lote</p>
+                  <p class="font-bold">
+                    {{ r.rendimiento | number:'1.0-3' }}
+                    {{ r.presentacion }}
+                  </p>
+                </div>
+
+                <div class="bg-white rounded-xl p-2">
+                  <p class="text-xs opacity-60">Costo estimado por lote</p>
+                  <p class="font-bold">
+                    {{ r.costo_lote | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                  </p>
+                </div>
+
+                <div class="bg-white rounded-xl p-2">
+                  <p class="text-xs opacity-60">Producto terminado actual</p>
+                  <p class="font-bold">
+                    {{ r.existencia_producto | number:'1.0-2' }}
+                  </p>
+                </div>
+
+                <div class="bg-white rounded-xl p-2">
+                  <p class="text-xs opacity-60">Lotes posibles</p>
+                  <p
+                    class="font-bold"
+                    [class.text-red-600]="r.lotes_posibles < produccion.num_lotes"
+                  >
+                    {{ r.lotes_posibles }}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <p class="font-bold text-sm mb-2">
+                  Insumos necesarios para {{ produccion.num_lotes }} lote(s)
+                </p>
+
+                <div class="space-y-2">
+                  @for (i of r.insumos; track i.nombre) {
+                    <div class="flex justify-between gap-2 text-xs border-b border-black/10 pb-1">
+                      <div>
+                        <p class="font-semibold">{{ i.nombre }}</p>
+                        <p class="opacity-60">
+                          Existencia: {{ i.existencia | number:'1.0-3' }}
+                          {{ i.unidad }}
+                        </p>
+                      </div>
+
+                      <div
+                        class="font-bold text-right"
+                        [class.text-red-600]="(i.cantidad_por_lote * produccion.num_lotes) > i.existencia"
+                      >
+                        {{ i.cantidad_por_lote * produccion.num_lotes | number:'1.0-3' }}
+                        {{ i.unidad }}
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              @if (r.lotes_posibles < produccion.num_lotes) {
+                <p class="text-sm font-semibold text-red-700">
+                  Atención: no hay insumos suficientes para producir
+                  la cantidad de lotes indicada. Registra las compras
+                  necesarias antes de producir.
+                </p>
+              } @else {
+                <p class="text-sm font-semibold text-nixta-verde">
+                  Hay existencias suficientes para esta producción.
+                </p>
+              }
+            </div>
+          }
+
+          <label>
+            <span class="etiqueta">Número de lotes producidos</span>
+            <input
+              class="campo-gris"
+              type="number"
+              step="1"
+              min="1"
+              [(ngModel)]="produccion.num_lotes"
+              name="lotes"
+            >
+          </label>
+
+          <label>
+            <span class="etiqueta">Notas (opcional)</span>
+            <input
+              class="campo-gris"
+              [(ngModel)]="produccion.notas"
+              name="notas"
+              placeholder="Observaciones de esta producción"
+            >
+          </label>
+
+          <button
+            (click)="registrarProduccion()"
+            class="btn-verde"
+            [disabled]="!produccion.id_receta || produccion.num_lotes <= 0"
+          >
+            Registrar producción
+          </button>
+        </div>
+
+        <!-- ====================================================== -->
+        <!-- CREAR RECETA DESDE CERO -->
+        <!-- ====================================================== -->
+
+        <div class="tarjeta grid gap-4 border-2 border-nixta-verde/40">
+
+          <div>
+            <h2 class="titulo-seccion">Crear nueva receta desde cero</h2>
+            <p class="text-xs opacity-70 mt-1">
+              Utiliza esta sección cuando quieras desarrollar un producto
+              que todavía no existe en tu catálogo. Primero defines el
+              producto, después el rendimiento y finalmente los insumos.
+            </p>
+          </div>
+
+          <!-- DATOS DEL NUEVO PRODUCTO -->
+          <div class="space-y-3">
+            <h3 class="font-bold text-sm">1. Datos del nuevo producto</h3>
+
+            <label>
+              <span class="etiqueta">Nombre del producto</span>
+              <input
+                class="campo-gris"
+                [(ngModel)]="nuevaReceta.producto.nombre"
+                name="nuevoProductoNombre"
+                placeholder="Ej. Salsa de mango habanero"
+              >
+            </label>
+
+            <label>
+              <span class="etiqueta">Categoría (opcional)</span>
+              <select
+                class="campo-gris"
+                [(ngModel)]="nuevaReceta.producto.id_categoria"
+                name="nuevoProductoCategoria"
+              >
+                <option [ngValue]="null">Sin categoría por ahora</option>
+
+                @for (c of categorias(); track c.id_categoria) {
+                  <option [ngValue]="c.id_categoria">
+                    {{ c.nombre }}
+                  </option>
+                }
+              </select>
+              <p class="text-xs opacity-60">
+                La categoría sirve para organizar el producto. No necesitas
+                elegir un producto existente.
+              </p>
+            </label>
+
+            <label>
+              <span class="etiqueta">Descripción (opcional)</span>
+              <textarea
+                class="campo-gris"
+                rows="2"
+                [(ngModel)]="nuevaReceta.producto.descripcion"
+                name="nuevoProductoDescripcion"
+                placeholder="Describe brevemente el nuevo producto"
+              ></textarea>
+            </label>
+
+            <label>
+              <span class="etiqueta">Presentación de cada unidad</span>
+              <input
+                class="campo-gris"
+                [(ngModel)]="nuevaReceta.producto.presentacion"
+                name="nuevoProductoPresentacion"
+                placeholder="Ej. Frasco de 250 g"
+              >
+            </label>
+
+            <label>
+              <span class="etiqueta">Peso de cada unidad en kilogramos</span>
+              <input
+                class="campo-gris"
+                type="number"
+                min="0.001"
+                step="0.001"
+                [(ngModel)]="nuevaReceta.producto.kg_por_unidad"
+                name="nuevoProductoPeso"
+              >
+              <p class="text-xs opacity-60">
+                Ejemplos: 250 g = 0.250 kg; 500 g = 0.500 kg;
+                1 kg = 1.000 kg.
+              </p>
+            </label>
+          </div>
+
+          <div class="border-t border-black/10"></div>
+
+          <!-- DATOS DEL LOTE -->
+          <div class="space-y-3">
+            <h3 class="font-bold text-sm">2. Define cuánto producirá un lote</h3>
+
+            <p class="text-xs opacity-70">
+              Un lote es una tanda de producción que se prepara siguiendo
+              una misma receta. Tú decides cuántas unidades quieres obtener
+              cada vez que fabriques esa tanda.
+            </p>
+
+            <label>
+              <span class="etiqueta">Nombre de la receta</span>
+              <input
+                class="campo-gris"
+                [(ngModel)]="nuevaReceta.nombre"
+                name="nuevaRecetaNombre"
+                placeholder="Ej. Fórmula base de salsa de mango"
+              >
+            </label>
+
+            <label>
+              <span class="etiqueta">¿Cuántas unidades producirá un lote?</span>
+              <input
+                class="campo-gris"
+                type="number"
+                min="1"
+                step="1"
+                [(ngModel)]="nuevaReceta.rendimiento"
+                name="nuevaRecetaRendimiento"
+              >
+              <p class="text-xs opacity-60">
+                Ejemplo: si cada frasco es de 250 g y el lote produce
+                20 frascos, escribe 20.
+              </p>
+            </label>
+
+            <div class="rounded-xl bg-nixta-crema p-3 text-sm">
+              <p class="font-semibold">Resumen de rendimiento</p>
+
+              <div class="flex justify-between gap-2 mt-2">
+                <span>Unidades por lote</span>
+                <strong>
+                  {{ totalUnidadesLote() | number:'1.0-2' }}
+                </strong>
+              </div>
+
+              <div class="flex justify-between gap-2 mt-1">
+                <span>Peso total del lote</span>
+                <strong>
+                  {{ kgTotalesLote() | number:'1.0-3' }} kg
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-black/10"></div>
+
+          <!-- INSUMOS DE LA RECETA -->
+          <div class="space-y-3">
+            <div>
+              <h3 class="font-bold text-sm">3. Insumos necesarios para un lote</h3>
+              <p class="text-xs opacity-70 mt-1">
+                Indica la cantidad total que se consume de cada insumo
+                para fabricar un lote completo, no para una sola unidad.
+              </p>
+            </div>
+
+            @for (ins of nuevaReceta.insumos; track $index; let idx = $index) {
+              <div class="rounded-xl border border-black/10 p-3 grid gap-2">
+
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold">Insumo {{ idx + 1 }}</span>
+
+                  <button
+                    type="button"
+                    (click)="quitarInsumoNuevaReceta(idx)"
+                    class="text-red-600 text-xs"
+                    aria-label="Quitar insumo"
+                  >
+                    Quitar
+                  </button>
+                </div>
+
+                <select
+                  class="campo-gris"
+                  [(ngModel)]="ins.id_insumo"
+                  [name]="'nuevoRecetaInsumo' + idx"
+                >
+                  <option [ngValue]="0">Selecciona un insumo</option>
+
+                  @for (x of insumos(); track x.id_insumo) {
+                    <option [ngValue]="x.id_insumo">
+                      {{ x.nombre }} ({{ x.unidad }})
+                    </option>
+                  }
+                </select>
+
+                <label>
+                  <span class="etiqueta">Cantidad que requiere un lote</span>
+
+                  <div class="flex items-center gap-2">
+                    <input
+                      class="campo-gris flex-1"
+                      type="number"
+                      min="0.001"
+                      step="0.001"
+                      [(ngModel)]="ins.cantidad"
+                      [name]="'nuevoRecetaCantidad' + idx"
+                      placeholder="Ej. 0.500"
+                    >
+
+                    <span class="text-sm font-semibold w-12">
+                      {{ unidadInsumo(ins.id_insumo) }}
+                    </span>
+                  </div>
+                </label>
+
+                @if (ins.id_insumo) {
+                  @for (x of insumos(); track x.id_insumo) {
+                    @if (x.id_insumo === ins.id_insumo) {
+                      <p class="text-xs opacity-70">
+                        Existencia actual:
+                        {{ x.existencia | number:'1.0-3' }} {{ x.unidad }}
+                        @if (x.costo_unitario !== null) {
+                          · Costo unitario:
+                          {{ x.costo_unitario | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                        }
+                      </p>
+                    }
+                  }
+                }
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="agregarInsumoNuevaReceta()"
+              class="btn-borde btn-chico w-full"
+            >
+              + Agregar otro insumo
+            </button>
+          </div>
+
+          <div class="border-t border-black/10"></div>
+
+          <!-- CREAR INSUMO SIN SALIR DE LA RECETA -->
+          <div class="rounded-xl bg-nixta-crema p-3 grid gap-3">
+
+            <div>
+              <h3 class="font-bold text-sm">¿Necesitas un insumo que aún no existe?</h3>
+              <p class="text-xs opacity-70 mt-1">
+                Regístralo aquí sin salir de la receta. Se agregará al
+                inventario con existencia cero. Después tendrás que
+                registrar su compra para poder utilizarlo en producción.
+              </p>
+            </div>
+
+            <label>
+              <span class="etiqueta">Nombre del nuevo insumo</span>
+              <input
+                class="campo-gris"
+                [(ngModel)]="nuevoInsumoReceta.nombre"
+                name="nuevoInsumoRecetaNombre"
+                placeholder="Ej. Mango fresco"
+              >
+            </label>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label>
+                <span class="etiqueta">Unidad</span>
+                <select
+                  class="campo-gris"
+                  [(ngModel)]="nuevoInsumoReceta.unidad"
+                  name="nuevoInsumoRecetaUnidad"
+                >
+                  <option value="kg">kg</option>
+                  <option value="L">L</option>
+                  <option value="pieza">pieza</option>
+                </select>
+              </label>
+
+              <label>
+                <span class="etiqueta">Stock mínimo</span>
+                <input
+                  class="campo-gris"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  [(ngModel)]="nuevoInsumoReceta.stock_minimo"
+                  name="nuevoInsumoRecetaMinimo"
+                >
+              </label>
+            </div>
+
+            <label>
+              <span class="etiqueta">Costo unitario (opcional)</span>
+              <input
+                class="campo-gris"
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="nuevoInsumoReceta.costo_unitario"
+                name="nuevoInsumoRecetaCosto"
+                placeholder="Costo por kg, litro o pieza"
+              >
+            </label>
+
+            <button
+              type="button"
+              (click)="crearInsumoDesdeReceta()"
+              class="btn-borde btn-chico"
+              [disabled]="creandoInsumoReceta() || !nuevoInsumoReceta.nombre.trim()"
+            >
+              {{ creandoInsumoReceta() ? 'Agregando...' : '+ Crear insumo y agregarlo al inventario' }}
+            </button>
+          </div>
+
+          <!-- COSTO DEL LOTE -->
+          <div class="space-y-2">
+            <h3 class="font-bold text-sm">4. Costo estimado del lote</h3>
+
+            <div class="rounded-xl bg-nixta-crema p-3 text-sm">
+              <div class="flex justify-between gap-2">
+                <span>Costo calculado con los insumos</span>
+                <strong>
+                  {{ costoCalculadoReceta() | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                </strong>
+              </div>
+
+              @if (hayInsumosSinCosto()) {
+                <p class="text-xs text-orange-700 mt-2">
+                  Algunos insumos no tienen costo unitario registrado.
+                  El cálculo es parcial hasta que registres sus costos.
+                </p>
+              }
+            </div>
+
+            <label>
+              <span class="etiqueta">Costo total por lote (opcional)</span>
+              <input
+                class="campo-gris"
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="nuevaReceta.costo_lote"
+                name="nuevaRecetaCosto"
+                placeholder="Déjalo en 0 para usar el cálculo automático"
+              >
+              <p class="text-xs opacity-60">
+                Si escribes un costo, se utilizará ese importe.
+                Si lo dejas en cero, se tomará el costo calculado
+                de los insumos que tienen costo registrado.
+              </p>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            (click)="crearReceta()"
+            class="btn-verde"
+            [disabled]="
+              !nuevaReceta.producto.nombre.trim() ||
+              !nuevaReceta.producto.presentacion.trim() ||
+              nuevaReceta.producto.kg_por_unidad <= 0 ||
+              !nuevaReceta.nombre.trim() ||
+              nuevaReceta.rendimiento <= 0 ||
+              guardandoReceta()
+            "
+          >
+            {{ guardandoReceta()
+              ? 'Creando producto y receta...'
+              : 'Crear producto y guardar receta' }}
+          </button>
+
+          <p class="text-xs opacity-60">
+            Guardar la receta no descuenta insumos ni crea existencias.
+            El producto quedará registrado con inventario en cero y
+            no se publicará automáticamente en el menú.
+          </p>
+        </div>
+
+        <!-- EDITAR RECETA -->
+        @if (recetaEditada(); as re) {
+          <div class="tarjeta grid gap-3 border-2 border-nixta-naranja">
+
+            <h2 class="titulo-seccion">
+              Editar receta: {{ re.producto }}
+            </h2>
+
+            <label>
+              <span class="etiqueta">Nombre de la receta</span>
+              <input
+                class="campo-gris"
+                [(ngModel)]="re.nombre"
+                name="rnombre"
+              >
+            </label>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label>
+                <span class="etiqueta">Rinde por lote</span>
+                <input
+                  class="campo-gris"
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="re.rendimiento"
+                  name="rrend"
+                >
+              </label>
+
+              <label>
+                <span class="etiqueta">Costo por lote</span>
+                <input
+                  class="campo-gris"
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="re.costo_lote"
+                  name="rcosto"
+                >
+              </label>
+            </div>
+
+            <p class="etiqueta">Insumos por lote</p>
+
+            @for (i of re.insumos; track $index; let n = $index) {
+              <div class="flex gap-2 items-center">
+                <select
+                  class="campo-gris py-1.5 flex-1 min-w-0"
+                  [(ngModel)]="i.id_insumo"
+                  [name]="'ri' + n"
+                >
+                  @for (x of insumos(); track x.id_insumo) {
+                    <option [ngValue]="x.id_insumo">{{ x.nombre }}</option>
+                  }
+                </select>
+
+                <input
+                  class="campo-gris py-1.5 w-24"
+                  type="number"
+                  step="0.001"
+                  [(ngModel)]="i.cantidad"
+                  [name]="'rc' + n"
+                >
+
+                <span class="text-xs w-10">
+                  {{ unidadInsumo(i.id_insumo) }}
+                </span>
+
+                <button
+                  type="button"
+                  (click)="re.insumos.splice(n, 1)"
+                  class="text-red-600"
+                  aria-label="Quitar"
+                >
+                  <span class="material-symbols-rounded">close</span>
+                </button>
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="agregarInsumoReceta()"
+              class="btn-borde btn-chico"
+            >
+              + Agregar insumo
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                (click)="recetaEditada.set(null)"
+                class="btn-borde btn-chico"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                (click)="guardarReceta()"
+                class="btn-verde btn-chico"
+              >
+                Guardar receta
+              </button>
+            </div>
+
+            <button
+              type="button"
+              (click)="eliminarReceta()"
+              class="btn btn-chico bg-red-50 text-red-700 border border-red-200 w-full"
+            >
+              Eliminar receta
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- LISTADO DE RECETAS E HISTORIAL -->
+      <div class="space-y-5">
+
+        <div class="tarjeta">
+          <div class="flex flex-wrap justify-between gap-2 items-center">
+            <div>
+              <h2 class="titulo-seccion">Recetas guardadas</h2>
+              <p class="text-xs opacity-60 mt-1">
+                Estas recetas aparecen en el selector de producción.
+              </p>
+            </div>
+
+            <span class="chip bg-nixta-crema">
+              {{ recetas().length }} receta(s)
+            </span>
+          </div>
+
+          <input
+            class="campo-gris mt-3"
+            [(ngModel)]="buscarReceta"
+            name="buscarRecetaListado"
+            placeholder="Buscar receta, producto o categoría..."
+          >
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          @for (r of recetasFiltradas(); track r.id_receta) {
+            <div class="tarjeta p-4 text-sm">
+
+              <div class="flex gap-3">
+                @if (r.imagen_url) {
+                  <img
+                    [src]="imagenProducto(r.imagen_url)"
+                    [alt]="r.producto"
+                    class="w-20 h-20 rounded-xl object-cover bg-nixta-crema"
+                  >
+                }
+
+                <div class="flex-1 min-w-0">
+                  <p class="font-bold">{{ r.producto }}</p>
+                  <p class="text-xs opacity-70">{{ r.nombre }}</p>
+
+                  @if (r.categoria) {
+                    <p class="text-xs opacity-60">{{ r.categoria }}</p>
+                  }
+
+                  <p class="text-xs opacity-70 mt-1">
+                    {{ r.presentacion }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="mt-3 space-y-1">
+                <p>
+                  Rendimiento por lote:
+                  <strong>{{ r.rendimiento | number:'1.0-3' }}</strong>
+                </p>
+
+                <p>
+                  Existencia:
+                  <strong>{{ r.existencia_producto | number:'1.0-2' }}</strong>
+                </p>
+
+                <p>
+                  Costo por lote:
+                  <strong>
+                    {{ r.costo_lote | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                  </strong>
+                </p>
+
+                <p>
+                  Lotes posibles:
+                  <strong [class.text-red-600]="r.lotes_posibles === 0">
+                    {{ r.lotes_posibles }}
+                  </strong>
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2 mt-3">
+                <button
+                  type="button"
+                  (click)="produccion.id_receta = r.id_receta"
+                  class="chip bg-nixta-verde text-white"
+                >
+                  Usar para producir
+                </button>
+
+                <button
+                  type="button"
+                  (click)="editarReceta(r)"
+                  class="chip bg-nixta-crema hover:bg-nixta-amarillo"
+                >
+                  Editar
+                </button>
+
+                <button
+                  type="button"
+                  (click)="eliminarReceta(r)"
+                  class="chip bg-red-50 text-red-700 hover:bg-red-100"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="tarjeta sm:col-span-2 text-center py-8">
+              <p class="font-semibold">No hay recetas que coincidan</p>
+              <p class="text-xs opacity-60 mt-1">
+                Crea una receta nueva desde cero para comenzar.
+              </p>
+            </div>
+          }
+        </div>
+
+        <!-- HISTORIAL -->
+        <div class="tarjeta overflow-x-auto">
+          <h2 class="titulo-seccion">Historial de producción</h2>
+
+          <table class="tabla mt-3">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto</th>
+                <th class="text-right">Lotes</th>
+                <th class="text-right">Producido</th>
+                <th class="text-right">Costo</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (p of producciones(); track p.id_produccion) {
+                <tr>
+                  <td class="text-xs">{{ p.fecha }}</td>
+                  <td>{{ p.producto }}</td>
+                  <td class="text-right">{{ p.num_lotes }}</td>
+
+                  <td class="text-right">
+                    {{ p.cantidad_producida | number:'1.0-2' }}
+                    <span class="text-xs opacity-75">
+                      ({{ $any(p).presentacion }})
+                    </span>
+                  </td>
+
+                  <td class="text-right">
+                    {{ p.costo | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                  </td>
+
+                  <td>
+                    <button
+                      (click)="anular('produccion', p.id_produccion)"
+                      class="chip bg-red-50 text-red-700"
+                    >
+                      Anular
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-center opacity-60">
+                    Sin producción registrada
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- ============================================================ -->
+  <!-- MERMAS -->
+  <!-- ============================================================ -->
+
+  @case ('mermas') {
+    <section class="mt-5 grid gap-5 xl:grid-cols-[340px_1fr] items-start">
+
+      <div class="tarjeta grid gap-3">
+        <h2 class="titulo-seccion">Registrar merma</h2>
+
+        <select
+          class="campo-gris"
+          [(ngModel)]="merma.tipo"
+          name="tipo"
+          (ngModelChange)="merma.id = 0"
+        >
+          <option value="insumo">Insumo</option>
+          <option value="producto">Producto terminado</option>
+        </select>
+
+        <select
+          class="campo-gris"
+          [(ngModel)]="merma.id"
+          name="id"
+        >
+          <option [ngValue]="0" disabled>Elige…</option>
+
+          @if (merma.tipo === 'insumo') {
+            @for (i of insumos(); track i.id_insumo) {
+              <option [ngValue]="i.id_insumo">
+                {{ i.nombre }} ({{ i.unidad }})
+              </option>
+            }
+          } @else {
+            @for (p of productos(); track p.id_producto) {
+              <option [ngValue]="p.id_producto">
+                {{ p.nombre }} ({{ p.presentacion }})
+              </option>
+            }
+          }
+        </select>
+
+        <input
+          class="campo-gris"
+          type="number"
+          step="0.001"
+          [(ngModel)]="merma.cantidad"
+          name="cantidad"
+          placeholder="Cantidad perdida"
+        >
+
+        <input
+          class="campo-gris"
+          [(ngModel)]="merma.motivo"
+          name="motivo"
+          placeholder="Motivo (ej. sobrante del día)"
+        >
+
+        <button
+          (click)="registrarMerma()"
+          class="btn-verde"
+          [disabled]="!merma.id || !merma.cantidad || merma.motivo.length < 3"
+        >
+          Registrar merma
+        </button>
+      </div>
+
+      <div class="tarjeta overflow-x-auto">
+        <h2 class="titulo-seccion">
+          Mermas del mes ·
+          {{ costoMermas() | currency:'MXN':'symbol-narrow':'1.2-2' }}
+        </h2>
+
+        <table class="tabla mt-3">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Nombre</th>
+              <th class="text-right">Cantidad</th>
+              <th>Motivo</th>
+              <th class="text-right">Costo</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (m of mermas(); track m.id_merma) {
+              <tr>
+                <td class="text-xs">{{ m.fecha }}</td>
+                <td>{{ m.tipo }}</td>
+                <td>{{ m.nombre }}</td>
+
+                <td class="text-right">
+                  {{ m.cantidad | number:'1.0-3' }} {{ m.unidad }}
+                </td>
+
+                <td>{{ m.motivo }}</td>
+
+                <td class="text-right">
+                  {{ m.costo_estimado | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                </td>
+
+                <td>
+                  <button
+                    (click)="anular('merma', m.id_merma)"
+                    class="chip bg-red-50 text-red-700"
+                  >
+                    Anular
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center opacity-60">
+                  Sin mermas este mes
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}
