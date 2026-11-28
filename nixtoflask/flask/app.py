@@ -4,7 +4,6 @@ from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 
 from database import mysql
-from config import config
 
 from blueprints.auth.routes import auth_bp
 from blueprints.catalogo.routes import catalogo_bp
@@ -20,20 +19,47 @@ from blueprints.pantallas.routes import pantallas_bp
 from blueprints.admin_extra.routes import admin_extra_bp
 from blueprints.admin_analitica.routes import admin_analitica_bp
 
+# Configuración local o de producción
+try:
+    from config import config
+except ImportError:
+    config = None
+
 app = Flask(__name__)
 
-# CONFIGURACION
-app.config.from_mapping(config["development"])
+if os.getenv("APP_ENV") == "production":
+    app.config.from_mapping({
+        "MYSQL_HOST": os.environ["MYSQL_HOST"],
+        "MYSQL_USER": os.environ["MYSQL_USER"],
+        "MYSQL_PASSWORD": os.environ["MYSQL_PASSWORD"],
+        "MYSQL_DB": os.environ["MYSQL_DB"],
+        "MYSQL_PORT": int(os.getenv("MYSQL_PORT", "3306")),
+        "MYSQL_CHARSET": "utf8mb4",
+        "MYSQL_CURSORCLASS": "DictCursor",
+        "SECRET_KEY": os.environ["SECRET_KEY"],
+        "UPLOAD_FOLDER": os.getenv("UPLOAD_FOLDER", "uploads"),
+        "MAX_CONTENT_LENGTH": 5 * 1024 * 1024
+    })
+else:
+    if config is None:
+        raise RuntimeError("No se encontró config.py para el entorno local.")
+    app.config.from_mapping(config["development"])
 
-# Mostrar acentos y ñ tal cual en las respuestas JSON
 app.json.ensure_ascii = False
 
-# MYSQL
 mysql.init_app(app)
 
-# PERMITIR CONEXION DESDE ANGULAR
-# supports_credentials=True permite que viaje la cookie de la sesión (login)
-CORS(app, origins=["http://localhost:4200"], supports_credentials=True)
+# CORS: desarrollo local y dominio público configurado en Render
+origenes = [
+    "http://localhost:4200",
+    "http://localhost:8080"
+]
+
+origen_publico = os.getenv("FRONTEND_ORIGIN")
+if origen_publico:
+    origenes.append(origen_publico.rstrip("/"))
+
+CORS(app, origins=origenes, supports_credentials=True)
 
 # REGISTRAR BLUEPRINTS
 app.register_blueprint(auth_bp)
