@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { environment } from '../environments/environment';
 
 const CLAVE_FOTO_PERFIL = 'nixtaguiso_foto_perfil';
 
@@ -29,24 +30,32 @@ export class FotoPerfilService {
   }
 
   private leerGuardada(): string | null {
-    const valor = localStorage.getItem(CLAVE_FOTO_PERFIL);
-    return valor && valor.trim() ? valor.trim() : null;
+  const valor = localStorage.getItem(CLAVE_FOTO_PERFIL);
+  if (!valor || !valor.trim()) return null;
+
+  return this.resolverUrl(valor.trim());
   }
 
   private resolverUrl(valor: string): string {
-    if (
-      valor.startsWith('http://') ||
-      valor.startsWith('https://') ||
-      valor.startsWith('data:') ||
-      valor.startsWith('blob:')
-    ) {
-      return valor;
-    }
-    if (valor.startsWith('/')) {
-      return `http://localhost:5000${valor}`;
-    }
-    return `http://localhost:5000/uploads/perfiles/${valor.replace(/^uploads\/perfiles\//, '')}`;
+  if (valor.startsWith('http://localhost:5000')) {
+    return valor.replace('http://localhost:5000', environment.apiUrl);
   }
+
+  if (
+    valor.startsWith('http://') ||
+    valor.startsWith('https://') ||
+    valor.startsWith('data:') ||
+    valor.startsWith('blob:')
+  ) {
+    return valor;
+  }
+
+  if (valor.startsWith('/')) {
+    return `${environment.apiUrl}${valor}`;
+  }
+
+  return `${environment.apiUrl}/uploads/perfiles/${valor.replace(/^uploads\/perfiles\//, '')}`;
+}
 
   private agregarVersion(url: string): string {
     if (url.startsWith('data:') || url.startsWith('blob:')) {

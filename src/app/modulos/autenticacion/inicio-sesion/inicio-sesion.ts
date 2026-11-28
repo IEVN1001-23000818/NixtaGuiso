@@ -49,8 +49,8 @@ export class InicioSesion {
   }
 
   async continuarComoInvitado(): Promise<void> {
-    await this.authRol.cerrarSesion();
-    this.carritoService.vaciar();
-    await this.router.navigate(['/inicio']);
-  }
+  this.authRol.establecerSesion(null);
+  this.carritoService.vaciar();
+  await this.router.navigate(['/inicio']);
+}
 }

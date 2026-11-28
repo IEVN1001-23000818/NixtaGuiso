@@ -1,3 +1,4 @@
+import { environment } from '../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { CarritoService } from './carrito.service';
@@ -42,7 +43,7 @@ export class AuthRolService {
   private readonly http = inject(HttpClient);
   private readonly carrito = inject(CarritoService);
   private readonly fotoPerfil = inject(FotoPerfilService);
-  private readonly apiUrl = 'http://localhost:5000/api/auth';
+  private readonly apiUrl = `${environment.apiUrl}/api/auth`;
 
   readonly usuario = signal<UsuarioSesion | null>(null);
   readonly rol = signal<RolUsuario>('cliente');

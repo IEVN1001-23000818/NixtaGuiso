@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TipoCuenta } from './auth-rol.service';
+import { environment } from '../environments/environment';
 
 export interface ProductoCatalogo {
   id: number;
@@ -41,7 +42,7 @@ const NOMBRES_CATEGORIA: Record<number, string> = {
 })
 export class CatalogoService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:5000/api/catalogo';
+  private readonly apiUrl = `${environment.apiUrl}/api/catalogo`;
 
   readonly productosRespaldo: ProductoCatalogo[] = [
     {
@@ -477,21 +478,30 @@ export class CatalogoService {
   }
 
   resolverUrlImagen(imagenUrl: string | null): string {
-    if (!imagenUrl || !imagenUrl.trim()) {
-      return '/Isotipo.png';
-    }
-    const limpia = imagenUrl.trim();
-    if (limpia.startsWith('http://') || limpia.startsWith('https://')) {
-      return limpia;
-    }
-    if (limpia.startsWith('/uploads/')) {
-      return `http://localhost:5000${limpia}`;
-    }
-    if (limpia.startsWith('/')) {
-      return limpia;
-    }
-    return `http://localhost:5000/uploads/productos/${limpia.replace(/^uploads\/productos\//, '')}`;
+  if (!imagenUrl || !imagenUrl.trim()) {
+    return '/Isotipo.png';
   }
+
+  const limpia = imagenUrl.trim();
+
+  if (limpia.startsWith('http://localhost:5000')) {
+    return limpia.replace('http://localhost:5000', environment.apiUrl);
+  }
+
+  if (limpia.startsWith('http://') || limpia.startsWith('https://')) {
+    return limpia;
+  }
+
+  if (limpia.startsWith('/uploads/')) {
+    return `${environment.apiUrl}${limpia}`;
+  }
+
+  if (limpia.startsWith('/')) {
+    return limpia;
+  }
+
+  return `${environment.apiUrl}/uploads/productos/${limpia.replace(/^uploads\/productos\//, '')}`;
+}
 
   private aplicarPrecioPorCuenta(
     prod: ProductoCatalogo,
