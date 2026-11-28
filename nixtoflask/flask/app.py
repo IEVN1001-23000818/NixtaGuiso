@@ -40,6 +40,12 @@ if os.getenv("APP_ENV") == "production":
         "UPLOAD_FOLDER": os.getenv("UPLOAD_FOLDER", "uploads"),
         "MAX_CONTENT_LENGTH": 5 * 1024 * 1024
     })
+    app.config["MYSQL_CUSTOM_OPTIONS"] = {
+    "ssl_mode": "VERIFY_IDENTITY",
+    "ssl": {
+        "ca": os.path.join(app.root_path, "isrgrootx1.pem")
+    }
+}
 else:
     if config is None:
         raise RuntimeError("No se encontró config.py para el entorno local.")
