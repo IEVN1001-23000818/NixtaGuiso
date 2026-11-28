@@ -29,7 +29,7 @@ export class Reportes implements OnInit, OnDestroy {
   nuevoGasto = { categoria: 'publicidad_b2c', concepto: '', monto: null as number | null, fecha: hoyLocal() };
   categorias = [
     ['infraestructura', 'Infraestructura digital'], ['empaque', 'Empaque biodegradable'], ['publicidad_b2c', 'Publicidad digital B2C'],
-    ['muestras_b2b', 'Muestras B2B'], ['lead_ads_b2b', 'Lead Ads B2B'], ['referidos_cupones', 'Referidos y cupones QR'], ['bono_primer_pedido', 'Bono de primer pedido']
+    ['muestras_b2b', 'Muestras B2B'], ['lead_ads_b2b', 'Lead Ads B2B'], ['referidos_cupones'], ['bono_primer_pedido', 'Bono de primer pedido']
   ];
 
   private lienzo = viewChild<ElementRef<HTMLCanvasElement>>('plan');

@@ -496,9 +496,7 @@ INSERT INTO metas (indicador, descripcion, valor_meta, fecha_meta) VALUES
 ('ticket_b2b',          'Ticket promedio B2B por entrega (MXN)',           200.00, NULL),
 ('conversion',          'Conversión a primer pedido (%)',                   30.00, NULL),
 ('automatizacion_b2b',  'Clientes B2B con pedido programado (%)',           40.00, NULL),
-('escaneos_qr',         'Reórdenes desde el QR al mes',                     40.00, NULL),
 ('recompra',            'Recompra dentro de 15 días (%)',                   45.00, NULL),
-('referidos',           'Referidos concretados al mes',                     10.00, NULL),
 ('roas',                'Retorno de la inversión publicitaria (ROAS)',       3.00, NULL),
 ('csat',                'Calificación promedio de servicio',                 4.50, NULL),
 ('costo_registro',      'Costo publicitario por registro (MXN, máximo)',    40.00, NULL);

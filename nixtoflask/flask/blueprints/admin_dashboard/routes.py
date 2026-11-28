@@ -370,7 +370,6 @@ def reportes():
                 m('usuarios_registrados', 'Usuarios registrados', usuarios, 'usuarios'),
                 m('conversion', 'Conversión a primer pedido', dividir(con_pedido, usuarios, porcentaje=True), '%'),
                 m('automatizacion_b2b', 'Negocios con pedido programado', automatizacion, '%'),
-                m('escaneos_qr', 'Reórdenes desde el QR', escaneos_qr, 'pedidos'),
             ]},
             {'grupo': 'Clientes y retención', 'metricas': [
                 m('negocios_b2b', 'Negocios con pedidos recurrentes', negocios_recurrentes, 'negocios'),

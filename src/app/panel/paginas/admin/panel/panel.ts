@@ -37,7 +37,7 @@ export class Panel implements OnInit, OnDestroy {
   primerNombre = () => this.auth.usuario()?.nombre.split(' ')[0] ?? '';
 
   // Metas que se muestran con barra de avance (sección 11 del documento)
-  private indicadoresMeta = ['kg_mensuales', 'negocios_b2b', 'usuarios_registrados', 'escaneos_qr', 'csat'];
+  private indicadoresMeta = ['kg_mensuales', 'negocios_b2b', 'usuarios_registrados','csat'];
 
   ngOnInit(): void { this.cargar(); }
 
