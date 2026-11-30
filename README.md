@@ -9,3 +9,6 @@ Usuarios
 - Cliente Hogar = judith@ejemplo.com - Cliente123*
 - Cliente Negocio = tacoseltomy@ejemplo.com - Cliente123*
 - Administrador = admin2@nixtaguiso.mx - Adminz2m
+
+PWA
+https://nixtaguiso.pages.dev/
