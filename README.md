@@ -1,7 +1,7 @@
 Equipo: NixtaGuiso
 - Cortes Dias Angel Azael 23001048
-- Mora González Citlali Neftali 23002679
 - Mena Villegas Karla Juliana 23000818
+- Mora González Citlali Neftali 23002679
 - Sandoval Cisneros Teresita De Jesus 23001156
 
 Usuarios
