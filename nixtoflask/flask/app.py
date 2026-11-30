@@ -38,7 +38,7 @@ if os.getenv("APP_ENV") == "production":
         "MYSQL_CURSORCLASS": "DictCursor",
         "SECRET_KEY": os.environ["SECRET_KEY"],
         "UPLOAD_FOLDER": os.getenv("UPLOAD_FOLDER", "uploads"),
-        "MAX_CONTENT_LENGTH": 5 * 1024 * 1024
+        "MAX_CONTENT_LENGTH": 5 * 1024 * 1024,
         "SESSION_COOKIE_SAMESITE": "None",
         "SESSION_COOKIE_SECURE": True,
         "SESSION_COOKIE_HTTPONLY": True,
