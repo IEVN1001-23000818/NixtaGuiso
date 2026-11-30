@@ -1,7 +1,8 @@
-Cortes Dias Angel Azael 23001048
-Mora González Citlali Neftali 23002679
-Mena Villegas Karla Juliana 23000818
-Sandoval Cisneros Teresita De Jesus 23001156
+Equipo: NixtaGuiso
+- Cortes Dias Angel Azael 23001048
+- Mora González Citlali Neftali 23002679
+- Mena Villegas Karla Juliana 23000818
+- Sandoval Cisneros Teresita De Jesus 23001156
 
 Usuarios
 - Administrador = admin@nixtaguiso.mx - Admin123*
