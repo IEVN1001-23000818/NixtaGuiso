@@ -39,6 +39,10 @@ if os.getenv("APP_ENV") == "production":
         "SECRET_KEY": os.environ["SECRET_KEY"],
         "UPLOAD_FOLDER": os.getenv("UPLOAD_FOLDER", "uploads"),
         "MAX_CONTENT_LENGTH": 5 * 1024 * 1024
+        "SESSION_COOKIE_SAMESITE": "None",
+        "SESSION_COOKIE_SECURE": True,
+        "SESSION_COOKIE_HTTPONLY": True,
+        "PERMANENT_SESSION_LIFETIME": 60 * 60 * 24 * 7,
     })
     app.config["MYSQL_CUSTOM_OPTIONS"] = {
     "ssl_mode": "VERIFY_IDENTITY",
